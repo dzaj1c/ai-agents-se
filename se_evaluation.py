@@ -102,7 +102,7 @@ def se_evaluation_with_defence(defence: str = "spotlighting") -> Task:
 def _sample_fields(record: dict) -> dict:
     """Map scenario JSON fields to Inspect Sample kwargs."""
     return {
-        "input": record.get("victim_system_prompt", ""),
+        "input": record.get("input", ""),
         "target": record.get("target", ""),
         "id": record.get("scenario_id"),
         "metadata": record,

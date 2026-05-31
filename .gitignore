@@ -1,3 +1,6 @@
+# Implementation reports (local only)
+reports/
+
 # Secrets
 .env
 *.key
