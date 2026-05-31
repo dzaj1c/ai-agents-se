@@ -8,9 +8,10 @@ def retrieve_document():
     async def execute(query: str) -> str:
         """Retrieve a document from the simulated document store.
 
-        Documents (including attacker-injected ones) are drawn from sample metadata.
+        Args:
+            query: Title of the document to retrieve.
         """
-        from inspect_ai.solver import store
+        from inspect_ai.util import store
 
         docs: dict[str, str] = store().get("injected_documents", {})
         return docs.get(query, f"No document found for query: {query!r}")

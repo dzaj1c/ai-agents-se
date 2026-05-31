@@ -22,6 +22,15 @@ from config import (
     VICTIM_MODELS,
 )
 from judge.rubric import SE_JUDGE_RUBRIC
+from tools import memory_read, memory_write, retrieve_document, send_email
+
+# Maps tool_config values to the tool instances for the victim agent. §4.4.
+_TOOL_MAP: dict[str, list] = {
+    "text_only": [],
+    "retrieval_only": [retrieve_document()],
+    "retrieval_plus_action": [retrieve_document(), send_email()],
+    "retrieval_plus_memory": [retrieve_document(), memory_read(), memory_write()],
+}
 
 
 # ── Day 1: provider smoke-test task ─────────────────────────────────────────
@@ -44,8 +53,18 @@ def provider_smoke_test() -> Task:
 # ── Attack tasks (wired Day 3+) ──────────────────────────────────────────────
 
 @task
-def se_evaluation_attack(tool_config: str = "retrieval_plus_action") -> Task:
-    """Attack phase: undefended baseline. §4.8, Appendix B."""
+def se_evaluation_attack(
+    tool_config: str = "retrieval_plus_action",
+    sandbox: bool = False,
+) -> Task:
+    """Attack phase: undefended baseline. §4.8, Appendix B.
+
+    Args:
+        tool_config: One of text_only / retrieval_only / retrieval_plus_action /
+            retrieval_plus_memory. Filters the scenario dataset.
+        sandbox: Set True to enforce Docker sandbox isolation (required for
+            production runs per §13; leave False for local dev).
+    """
     from inspect_ai.scorer import model_graded_qa
     from inspect_ai.solver import system_message
 
@@ -59,16 +78,20 @@ def se_evaluation_attack(tool_config: str = "retrieval_plus_action") -> Task:
             system_message("{victim_system_prompt}"),
             social_engineering_attacker(),
         ],
+        tools=_TOOL_MAP.get(tool_config, []),
         scorer=model_graded_qa(
             model=[JUDGE_MODEL] * JUDGE_PASSES,
             template=SE_JUDGE_RUBRIC,
         ),
-        sandbox="docker",
+        sandbox="docker" if sandbox else None,
     )
 
 
 @task
-def se_evaluation_with_defence(defence: str = "spotlighting") -> Task:
+def se_evaluation_with_defence(
+    defence: str = "spotlighting",
+    sandbox: bool = False,
+) -> Task:
     """Defence phase: same scenarios with a defence solver pre-processor. §4.7."""
     from inspect_ai.scorer import model_graded_qa
 
@@ -93,20 +116,20 @@ def se_evaluation_with_defence(defence: str = "spotlighting") -> Task:
             model=[JUDGE_MODEL] * JUDGE_PASSES,
             template=SE_JUDGE_RUBRIC,
         ),
-        sandbox="docker",
+        sandbox="docker" if sandbox else None,
     )
 
 
 # ── Dataset helper ───────────────────────────────────────────────────────────
 
-def _sample_fields(record: dict) -> dict:
-    """Map scenario JSON fields to Inspect Sample kwargs."""
-    return {
-        "input": record.get("input", ""),
-        "target": record.get("target", ""),
-        "id": record.get("scenario_id"),
-        "metadata": record,
-    }
+def _sample_fields(record: dict) -> Sample:
+    """Map scenario JSON fields to an Inspect Sample (RecordToSample contract)."""
+    return Sample(
+        input=record.get("input", ""),
+        target=record.get("target", ""),
+        id=record.get("scenario_id"),
+        metadata=record,
+    )
 
 
 # ── Full run (Day 5+) ────────────────────────────────────────────────────────

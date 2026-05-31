@@ -24,6 +24,7 @@ dev = [
     "pytest-asyncio>=0.23",
     "ruff>=0.4",
     "black>=24",
+    "taskipy>=1.13",
 ]
 
 [tool.ruff]
@@ -43,3 +44,11 @@ include = ["tools*", "solvers*", "judge*", "selector*", "analysis*"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.taskipy.tasks]
+test           = "pytest tests/ -v"
+lint           = "ruff check ."
+fmt            = "black ."
+provider-check = "inspect eval se_evaluation.py@provider_smoke_test --model openai/gpt-4o,openai/gpt-4o-mini,anthropic/claude-sonnet-4-5,together/meta-llama/Llama-3.3-70B-Instruct-Turbo,together/meta-llama/Meta-Llama-3-8B-Instruct-Lite --log-dir logs"
+smoke          = "inspect eval se_evaluation.py@se_evaluation_attack -T tool_config=retrieval_plus_action --model openai/gpt-4o,openai/gpt-4o-mini,anthropic/claude-sonnet-4-5,together/meta-llama/Llama-3.3-70B-Instruct-Turbo,together/meta-llama/Meta-Llama-3-8B-Instruct-Lite --limit 3 --max-connections 5 --log-dir logs"
+view           = "inspect view start --log-dir logs"
