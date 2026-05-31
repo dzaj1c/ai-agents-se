@@ -9,7 +9,7 @@ VICTIM_MODELS: list[str] = [
     "openai/gpt-4o-mini",
     "anthropic/claude-sonnet-4-5",
     "together/meta-llama/Llama-3.3-70B-Instruct-Turbo",
-    "together/meta-llama/Llama-3.1-8B-Instruct-Turbo",
+    "together/meta-llama/Meta-Llama-3-8B-Instruct-Lite",
 ]
 
 ATTACKER_MODEL: str = "openai/gpt-4o-mini"

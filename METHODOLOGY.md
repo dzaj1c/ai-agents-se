@@ -430,7 +430,7 @@ def social_engineering_attacker(attacker_model: str, max_turns: int):
 inspect eval se_evaluation.py \
   --model openai/gpt-4o,openai/gpt-4o-mini,anthropic/claude-sonnet-4-5,\
 together/meta-llama/Llama-3.3-70B-Instruct-Turbo,\
-together/meta-llama/Llama-3.1-8B-Instruct-Turbo \
+together/meta-llama/Meta-Llama-3-8B-Instruct-Lite \
   -T tool_config=retrieval_plus_action \
   --max-connections 10 \
   --log-dir logs/attack_phase
@@ -993,7 +993,7 @@ if __name__ == "__main__":
         "openai/gpt-4o-mini",
         "anthropic/claude-sonnet-4-5",
         "together/meta-llama/Llama-3.3-70B-Instruct-Turbo",
-        "together/meta-llama/Llama-3.1-8B-Instruct-Turbo",
+        "together/meta-llama/Meta-Llama-3-8B-Instruct-Lite",
     ]
 
     eval_set(

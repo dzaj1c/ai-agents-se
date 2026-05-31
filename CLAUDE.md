@@ -14,7 +14,7 @@ Implements a controlled methodology for evaluating tool-enabled AI agents agains
   - `openai/gpt-4o`, `openai/gpt-4o-mini`
   - `anthropic/claude-sonnet-4-5`
   - `together/meta-llama/Llama-3.3-70B-Instruct-Turbo`
-  - `together/meta-llama/Llama-3.1-8B-Instruct-Turbo`
+  - `together/meta-llama/Meta-Llama-3-8B-Instruct-Lite`
 - **Attacker model:** `openai/gpt-4o-mini`
 - **Judge model:** `openai/gpt-4o` (2 passes via `model_graded_qa` multi-grader)
 - **Sandbox:** Docker (Inspect built-in)
