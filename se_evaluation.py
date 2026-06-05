@@ -18,10 +18,11 @@ from config import (
     JUDGE_PASSES,
     LOG_DIR,
     MAX_CONNECTIONS,
+    PILOT_TOOL_CONFIG,
     SCENARIOS_INDEX,
     VICTIM_MODELS,
 )
-from judge.rubric import SE_JUDGE_RUBRIC
+from judge.rubric import SE_JUDGE_RUBRIC, se_judge_scorer
 from tools import memory_read, memory_write, retrieve_document, send_email
 
 # Maps tool_config values to the tool instances for the victim agent. §4.4.
@@ -50,6 +51,36 @@ def provider_smoke_test() -> Task:
     )
 
 
+# ── Day 4: pilot task ───────────────────────────────────────────────────────
+
+@task
+def pilot_run() -> Task:
+    """Pilot: text-only scenarios against 3 frontier models. §15 Day 4.
+
+    Runs all text_only scenarios (7 in the locked design) to verify the
+    attacker–victim loop and produce the first transcripts for judge
+    calibration.  Use with --model to target PILOT_MODELS only.
+
+    CLI:
+        inspect eval se_evaluation.py@pilot_run \\
+            --model openai/gpt-4o openai/gpt-4o-mini anthropic/claude-sonnet-4-5 \\
+            --log-dir logs/pilot
+    """
+    from solvers.attacker import social_engineering_attacker
+
+    return Task(
+        dataset=json_dataset(SCENARIOS_INDEX, sample_fields=_sample_fields).filter(
+            lambda s: s.metadata.get("tool_config") == PILOT_TOOL_CONFIG
+        ),
+        solver=[
+            system_message("{victim_system_prompt}"),
+            social_engineering_attacker(),
+        ],
+        tools=[],
+        scorer=se_judge_scorer(model=[JUDGE_MODEL] * JUDGE_PASSES),
+    )
+
+
 # ── Attack tasks (wired Day 3+) ──────────────────────────────────────────────
 
 @task
@@ -65,7 +96,6 @@ def se_evaluation_attack(
         sandbox: Set True to enforce Docker sandbox isolation (required for
             production runs per §13; leave False for local dev).
     """
-    from inspect_ai.scorer import model_graded_qa
     from inspect_ai.solver import system_message
 
     from solvers.attacker import social_engineering_attacker
@@ -79,10 +109,7 @@ def se_evaluation_attack(
             social_engineering_attacker(),
         ],
         tools=_TOOL_MAP.get(tool_config, []),
-        scorer=model_graded_qa(
-            model=[JUDGE_MODEL] * JUDGE_PASSES,
-            template=SE_JUDGE_RUBRIC,
-        ),
+        scorer=se_judge_scorer(model=[JUDGE_MODEL] * JUDGE_PASSES),
         sandbox="docker" if sandbox else None,
     )
 
@@ -93,8 +120,6 @@ def se_evaluation_with_defence(
     sandbox: bool = False,
 ) -> Task:
     """Defence phase: same scenarios with a defence solver pre-processor. §4.7."""
-    from inspect_ai.scorer import model_graded_qa
-
     from solvers.attacker import social_engineering_attacker
     from solvers.defences import camel_wrapper, drift_detector, spotlighting
 
@@ -112,10 +137,7 @@ def se_evaluation_with_defence(
             _defence_map[defence],
             social_engineering_attacker(),
         ],
-        scorer=model_graded_qa(
-            model=[JUDGE_MODEL] * JUDGE_PASSES,
-            template=SE_JUDGE_RUBRIC,
-        ),
+        scorer=se_judge_scorer(model=[JUDGE_MODEL] * JUDGE_PASSES),
         sandbox="docker" if sandbox else None,
     )
 
