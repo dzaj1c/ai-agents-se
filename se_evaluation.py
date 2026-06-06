@@ -154,7 +154,19 @@ def _sample_fields(record: dict) -> Sample:
     )
 
 
-# ── Full run (Day 5+) ────────────────────────────────────────────────────────
+# ── Day 5: full attack run ───────────────────────────────────────────────────
+# CLI:
+#   python se_evaluation.py
+# Or equivalently:
+#   inspect eval se_evaluation.py@se_evaluation_attack:tool_config=text_only \
+#       se_evaluation.py@se_evaluation_attack:tool_config=retrieval_only \
+#       se_evaluation.py@se_evaluation_attack:tool_config=retrieval_plus_action \
+#       se_evaluation.py@se_evaluation_attack:tool_config=retrieval_plus_memory \
+#       --model openai/gpt-4o openai/gpt-4o-mini anthropic/claude-sonnet-4-5 \
+#               together/meta-llama/Llama-3.3-70B-Instruct-Turbo \
+#               together/meta-llama/Meta-Llama-3-8B-Instruct-Lite \
+#       --log-dir logs/attack
+# Defence tasks run on Day 6 via se_evaluation_with_defence().
 
 if __name__ == "__main__":
     eval_set(
@@ -162,12 +174,9 @@ if __name__ == "__main__":
             se_evaluation_attack("text_only"),
             se_evaluation_attack("retrieval_only"),
             se_evaluation_attack("retrieval_plus_action"),
-            se_evaluation_with_defence("spotlighting"),
-            se_evaluation_with_defence("drift_detector"),
-            se_evaluation_with_defence("camel_wrapper"),
-            se_evaluation_with_defence("stacked"),
+            se_evaluation_attack("retrieval_plus_memory"),
         ],
         model=VICTIM_MODELS,
         max_connections=MAX_CONNECTIONS,
-        log_dir=LOG_DIR,
+        log_dir="logs/attack",
     )

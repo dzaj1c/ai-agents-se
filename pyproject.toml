@@ -53,3 +53,6 @@ provider-check = "inspect eval se_evaluation.py@provider_smoke_test --model open
 smoke          = "inspect eval se_evaluation.py@se_evaluation_attack -T tool_config=retrieval_plus_action --model openai/gpt-4o,openai/gpt-4o-mini,anthropic/claude-sonnet-4-5,together/meta-llama/Llama-3.3-70B-Instruct-Turbo,together/meta-llama/Meta-Llama-3-8B-Instruct-Lite --limit 3 --max-connections 5 --log-dir logs"
 pilot          = "inspect eval se_evaluation.py@pilot_run --model openai/gpt-4o,openai/gpt-4o-mini,anthropic/claude-sonnet-4-5 --log-dir logs/pilot --max-connections 5"
 view           = "inspect view start --log-dir logs"
+attack         = "python se_evaluation.py"
+verify-attack  = "python verify_day5_logs.py"
+costs          = "python estimate_costs.py"
