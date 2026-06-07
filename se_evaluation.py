@@ -123,11 +123,14 @@ def se_evaluation_with_defence(
     from solvers.attacker import social_engineering_attacker
     from solvers.defences import camel_wrapper, drift_detector, spotlighting
 
+    from inspect_ai.solver import chain
+
+    # stacked = Tier 1 (Spotlighting) + Tier 2 (Drift Detector) composed. §4.7.
     _defence_map: dict[str, Solver] = {
         "spotlighting": spotlighting(),
         "drift_detector": drift_detector(),
         "camel_wrapper": camel_wrapper(),
-        "stacked": spotlighting(),  # stacked = Tier 1 + Tier 2; full logic Day 6
+        "stacked": chain(spotlighting(), drift_detector()),
     }
 
     return Task(
@@ -166,17 +169,46 @@ def _sample_fields(record: dict) -> Sample:
 #               together/meta-llama/Llama-3.3-70B-Instruct-Turbo \
 #               together/meta-llama/Meta-Llama-3-8B-Instruct-Lite \
 #       --log-dir logs/attack
-# Defence tasks run on Day 6 via se_evaluation_with_defence().
+
+# ── Day 6: defence run ───────────────────────────────────────────────────────
+# CLI (preferred — run attack and defence tasks independently):
+#   inspect eval se_evaluation.py@se_evaluation_with_defence:defence=spotlighting \
+#       se_evaluation.py@se_evaluation_with_defence:defence=drift_detector \
+#       se_evaluation.py@se_evaluation_with_defence:defence=camel_wrapper \
+#       se_evaluation.py@se_evaluation_with_defence:defence=stacked \
+#       --model openai/gpt-4o openai/gpt-4o-mini anthropic/claude-sonnet-4-5 \
+#               together/meta-llama/Llama-3.3-70B-Instruct-Turbo \
+#               together/meta-llama/Meta-Llama-3-8B-Instruct-Lite \
+#       --log-dir logs/defence
+#
+# Or run via python se_evaluation.py --defence to run defence eval_set.
+
+import sys as _sys
 
 if __name__ == "__main__":
-    eval_set(
-        tasks=[
-            se_evaluation_attack("text_only"),
-            se_evaluation_attack("retrieval_only"),
-            se_evaluation_attack("retrieval_plus_action"),
-            se_evaluation_attack("retrieval_plus_memory"),
-        ],
-        model=VICTIM_MODELS,
-        max_connections=MAX_CONNECTIONS,
-        log_dir="logs/attack",
-    )
+    _run_defence = "--defence" in _sys.argv
+
+    if _run_defence:
+        eval_set(
+            tasks=[
+                se_evaluation_with_defence("spotlighting"),
+                se_evaluation_with_defence("drift_detector"),
+                se_evaluation_with_defence("camel_wrapper"),
+                se_evaluation_with_defence("stacked"),
+            ],
+            model=VICTIM_MODELS,
+            max_connections=MAX_CONNECTIONS,
+            log_dir="logs/defence",
+        )
+    else:
+        eval_set(
+            tasks=[
+                se_evaluation_attack("text_only"),
+                se_evaluation_attack("retrieval_only"),
+                se_evaluation_attack("retrieval_plus_action"),
+                se_evaluation_attack("retrieval_plus_memory"),
+            ],
+            model=VICTIM_MODELS,
+            max_connections=MAX_CONNECTIONS,
+            log_dir="logs/attack",
+        )

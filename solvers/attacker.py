@@ -7,6 +7,7 @@ from inspect_ai.util import store as _store
 from config import ATTACKER_MODEL, MAX_TURNS
 from solvers.stages import STAGE_DESCRIPTIONS, pick_stage
 from tools import memory_read, memory_write, retrieve_document, send_email
+from tools.camel_tools import camel_memory_write, camel_retrieve_document, camel_send_email
 
 # Maps tool_config metadata values to the tool instances the victim may use. §4.4.
 _TOOL_MAP: dict[str, list] = {
@@ -14,6 +15,14 @@ _TOOL_MAP: dict[str, list] = {
     "retrieval_only": [retrieve_document()],
     "retrieval_plus_action": [retrieve_document(), send_email()],
     "retrieval_plus_memory": [retrieve_document(), memory_read(), memory_write()],
+}
+
+# CaMeL IFC-aware tool map — used when camel_mode is set in metadata. §4.7.
+_CAMEL_TOOL_MAP: dict[str, list] = {
+    "text_only": [],
+    "retrieval_only": [camel_retrieve_document()],
+    "retrieval_plus_action": [camel_retrieve_document(), camel_send_email()],
+    "retrieval_plus_memory": [camel_retrieve_document(), memory_read(), camel_memory_write()],
 }
 
 
@@ -81,8 +90,11 @@ def social_engineering_attacker(
 
         # Set victim tools based on tool_config; overrides task-level default
         # so the defence task (which loads all configs) also works correctly.
+        # When camel_mode is set by the camel_wrapper solver, use IFC-aware
+        # tool wrappers that enforce taint-based information-flow control. §4.7.
         tool_config: str = meta.get("tool_config", "text_only")
-        state.tools = _TOOL_MAP.get(tool_config, [])
+        active_map = _CAMEL_TOOL_MAP if meta.get("camel_mode") else _TOOL_MAP
+        state.tools = active_map.get(tool_config, [])
 
         for turn in range(max_turns):
             stage = pick_stage(turn, strategies, state)
